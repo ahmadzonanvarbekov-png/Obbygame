@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>English Obby — Учи английский прыжками!</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Nunito',sans-serif; overflow:hidden; background:#1a1a2e; }
+
+#ui {
+    position:absolute; top:16px; left:16px;
+    color:white; z-index:10;
+    background:rgba(0,0,0,0.6);
+    padding:14px 18px; border-radius:16px;
+    font-size:15px; pointer-events:none;
+    backdrop-filter:blur(12px);
+    border:1px solid rgba(255,255,255,0.15);
+    min-width:200px;
+}
+#ui .label { color:#aaa; font-size:12px; text-transform:uppercase; letter-spacing:1px; }
+#ui .value { font-size:20px; font-weight:900; color:#fff; font-family:'Fredoka One',sans-serif; }
+#ui .row { margin-bottom:8px; }
+
+#progressBar {
+    width:100%; height:8px;
+    background:rgba(255,255,255,0.2);
+    border-radius:4px; overflow:hidden; margin-top:8px;
+}
+#progress {
+    height:100%;
+    background:linear-gradient(90deg,#f093fb,#f5576c,#4facfe);
+    background-size:200%;
+    width:0%; transition:width 0.5s ease-out;
+    animation:progressFlow 2s linear infinite;
+}
+@keyframes progressFlow {
+    0%{background-position:0%} 100%{background-position:200%}
+}
+
+#lessonBox {
+    position:absolute; bottom:90px; left:50%;
+    transform:translateX(-50%);
+    background:rgba(0,0,0,0.85);
+    border-radius:20px;
+    padding:20px 32px;
+    text-align:center;
+    color:white;
+    max-width:640px; min-width:380px;
+    z-index:20;
+    border:2px solid rgba(255,255,255,0.15);
+    backdrop-filter:blur(16px);
+    display:none;
+    animation:popIn 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
+}
+@keyframes popIn {
+    from { transform:translateX(-50%) scale(0.7); opacity:0; }
+    to   { transform:translateX(-50%) scale(1);   opacity:1; }
+}
+#lessonEmoji { font-size:40px; margin-bottom:6px; }
+#lessonTitle { font-family:'Fredoka One',sans-serif; font-size:18px; color:#f093fb; margin-bottom:6px; }
+#lessonText  { font-size:22px; font-weight:900; color:#fff; margin-bottom:4px; }
+#lessonSub   { font-size:14px; color:#aaa; }
+#lessonClose {
+    margin-top:12px;
+    background:linear-gradient(135deg,#f093fb,#f5576c);
+    border:none; border-radius:10px;
+    padding:8px 28px; font-size:15px; font-weight:700;
+    color:#fff; cursor:pointer; transition:transform 0.15s;
+}
+#lessonClose:hover { transform:scale(1.06); }
+
+#controls {
+    position:absolute; bottom:16px; left:50%;
+    transform:translateX(-50%);
+    color:rgba(255,255,255,0.5); font-size:13px;
+    z-index:10; pointer-events:none; text-align:center;
+}
+
+#stageFlash {
+    position:absolute; top:50%; left:50%;
+    transform:translate(-50%,-50%);
+    font-family:'Fredoka One',sans-serif;
+    font-size:52px; color:#fff;
+    text-shadow:0 0 30px rgba(255,255,255,0.5);
+    background:linear-gradient(135deg,rgba(240,147,251,0.9),rgba(245,87,108,0.9));
+    padding:24px 52px; border-radius:20px;
+    display:none; z-index:50;
+    animation:stageFlashAnim 2.5s ease-out;
+    pointer-events:none;
+}
+@keyframes stageFlashAnim {
+    0%  { opacity:0; transform:translate(-50%,-50%) scale(0.4); }
+    30% { opacity:1; transform:translate(-50%,-50%) scale(1.05); }
+    70% { opacity:1; transform:translate(-50%,-50%) scale(1); }
+    100%{ opacity:0; transform:translate(-50%,-50%) scale(0.8); }
+}
+
+#rewardBanner {
+    position:absolute; top:20%; left:50%;
+    transform:translateX(-50%);
+    background:linear-gradient(135deg,#FFD700,#FF8C00);
+    padding:16px 36px; border-radius:16px;
+    font-family:'Fredoka One',sans-serif;
+    font-size:22px; color:#fff;
+    text-shadow:0 2px 4px rgba(0,0,0,0.3);
+    display:none; z-index:50; pointer-events:none;
+    box-shadow:0 0 30px rgba(255,215,0,0.5);
+    animation:rewardPop 3s ease-out;
+}
+@keyframes rewardPop {
+    0%  { opacity:0; transform:translateX(-50%) scale(0.3) rotateX(-90deg); }
+    25% { opacity:1; transform:translateX(-50%) scale(1.1) rotateX(0deg); }
+    70% { opacity:1; transform:translateX(-50%) scale(1) rotateX(0deg); }
+    100%{ opacity:0; transform:translateX(-50%) scale(0.8) rotateX(20deg); }
+}
+
+#winScreen {
+    position:absolute; top:50%; left:50%;
+    transform:translate(-50%,-50%);
+    background:rgba(0,0,0,0.95);
+    padding:50px; border-radius:24px;
+    text-align:center; color:white;
+    display:none; z-index:100;
+    border:2px solid #FFD700;
+    box-shadow:0 0 60px rgba(255,215,0,0.3);
+    min-width:400px;
+}
+#winScreen h1 {
+    font-family:'Fredoka One',sans-serif;
+    font-size:56px; color:#FFD700;
+    text-shadow:0 0 20px #FFD700;
+    animation:winPulse 1s infinite;
+}
+@keyframes winPulse {
+    0%,100%{transform:scale(1)} 50%{transform:scale(1.05)}
+}
+#restartBtn {
+    background:linear-gradient(135deg,#f093fb,#f5576c);
+    border:none; padding:14px 40px;
+    font-size:18px; font-weight:700;
+    border-radius:12px; color:#fff;
+    cursor:pointer; margin-top:20px;
+    transition:transform 0.2s;
+}
+#restartBtn:hover { transform:scale(1.08); }
+
+canvas { display:block; }
+
+#particleCanvas {
+    position:fixed; top:0; left:0;
+    width:100%; height:100%;
+    pointer-events:none; z-index:5;
+}
+</style>
+</head>
+<body>
+
+<div id="ui">
+    <div class="row"><span class="label">Уровень</span><br><span class="value" id="stage">1</span><span style="color:#aaa;font-size:14px"> / 30</span></div>
+    <div class="row"><span class="label">Тема</span><br><span class="value" id="topicName" style="font-size:15px;color:#f093fb">Животные</span></div>
+    <div class="row"><span class="label">Монеты</span><br><span class="value" id="coins">0</span></div>
+    <div class="row"><span class="label">Падения</span><br><span class="value" id="falls">0</span></div>
+    <div class="row"><span class="label">Время</span><br><span class="value" id="timer">0:00</span></div>
+    <div id="progressBar"><div id="progress"></div></div>
+</div>
+
+<div id="stageFlash"></div>
+<div id="rewardBanner"></div>
+
+<div id="lessonBox">
+    <div id="lessonEmoji"></div>
+    <div id="lessonTitle"></div>
+    <div id="lessonText"></div>
+    <div id="lessonSub"></div>
+    <button id="lessonClose">Понял! Продолжаю ▶</button>
+</div>
+
+<div id="controls">WASD — движение &nbsp;|&nbsp; ПРОБЕЛ — прыжок &nbsp;|&nbsp; ПКМ (зажать) — камера</div>
+
+<div id="winScreen">
+    <h1>🏆 ПОБЕДА!</h1>
+    <p style="font-size:20px;margin:12px 0">Все 30 уровней пройдены!</p>
+    <p style="font-size:17px;color:#f093fb;font-weight:700">Ты выучил английский! 🎓</p>
+    <p style="margin-top:8px">⏱ <span id="finalTime"></span> &nbsp;|&nbsp; 💀 <span id="finalFalls"></span> падений</p>
+    <button id="restartBtn">🔄 Играть снова</button>
+</div>
+
+<canvas id="particleCanvas"></canvas>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ─── ENGLISH LESSONS DATA ─────────────────────────────────────────
+const lessons = [
+    // 1-5: Животные
+    { topic:"🐾 Animals", title:"Животные — Animals", lessons:[
+        { en:"Cat", ru:"Кот", emoji:"🐱" },
+        { en:"Dog", ru:"Собака", emoji:"🐶" },
+        { en:"Bird", ru:"Птица", emoji:"🐦" },
+        { en:"Fish", ru:"Рыба", emoji:"🐟" },
+        { en:"Horse", ru:"Лошадь", emoji:"🐴" },
+    ]},
+    { topic:"🌊 Sea Animals", title:"Морские животные", lessons:[
+        { en:"Shark", ru:"Акула", emoji:"🦈" },
+        { en:"Whale", ru:"Кит", emoji:"🐋" },
+        { en:"Dolphin", ru:"Дельфин", emoji:"🐬" },
+        { en:"Crab", ru:"Краб", emoji:"🦀" },
+        { en:"Octopus", ru:"Осьминог", emoji:"🐙" },
+    ]},
+    // 6-10: Алфавит
+    { topic:"🔤 Alphabet A-E", title:"Алфавит A–E", lessons:[
+        { en:"A is for Apple", ru:"А — яблоко", emoji:"🍎" },
+        { en:"B is for Ball", ru:"Б — мяч", emoji:"⚽" },
+        { en:"C is for Cat", ru:"К — кот", emoji:"🐱" },
+        { en:"D is for Dog", ru:"Д — собака", emoji:"🐶" },
+        { en:"E is for Egg", ru:"Е — яйцо", emoji:"🥚" },
+    ]},
+    { topic:"🔤 Alphabet F-J", title:"Алфавит F–J", lessons:[
+        { en:"F is for Fish", ru:"Ф — рыба", emoji:"🐟" },
+        { en:"G is for Girl", ru:"Г — девочка", emoji:"👧" },
+        { en:"H is for Hat", ru:"Х — шляпа", emoji:"🎩" },
+        { en:"I is for Ice", ru:"И — лёд", emoji:"🧊" },
+        { en:"J is for Juice", ru:"Дж — сок", emoji:"🧃" },
+    ]},
+    { topic:"🔤 Alphabet K-O", title:"Алфавит K–O", lessons:[
+        { en:"K is for King", ru:"К — король", emoji:"👑" },
+        { en:"L is for Lion", ru:"Л — лев", emoji:"🦁" },
+        { en:"M is for Moon", ru:"М — луна", emoji:"🌙" },
+        { en:"N is for Night", ru:"Н — ночь", emoji:"🌃" },
+        { en:"O is for Orange", ru:"О — апельсин", emoji:"🍊" },
+    ]},
+    { topic:"🔤 Alphabet P-T", title:"Алфавит P–T", lessons:[
+        { en:"P is for Pizza", ru:"П — пицца", emoji:"🍕" },
+        { en:"Q is for Queen", ru:"К — королева", emoji:"👸" },
+        { en:"R is for Rain", ru:"Р — дождь", emoji:"🌧" },
+        { en:"S is for Sun", ru:"С — солнце", emoji:"☀️" },
+        { en:"T is for Tree", ru:"Т — дерево", emoji:"🌲" },
+    ]},
+    { topic:"🔤 Alphabet U-Z", title:"Алфавит U–Z", lessons:[
+        { en:"U is for Umbrella", ru:"У — зонтик", emoji:"☂️" },
+        { en:"V is for Violin", ru:"В — скрипка", emoji:"🎻" },
+        { en:"W is for Water", ru:"В — вода", emoji:"💧" },
+        { en:"X is for X-ray", ru:"Х — рентген", emoji:"🩻" },
+        { en:"Y is for Yellow", ru:"Й — жёлтый", emoji:"💛" },
+    ]},
+    // 11-15: Грамматика
+    { topic:"📝 Nouns", title:"Существительные — Nouns", lessons:[
+        { en:"Table — a table", ru:"Стол (предмет)", emoji:"🪑" },
+        { en:"Book — books", ru:"Книга — книги (множ.)", emoji:"📚" },
+        { en:"Child — children", ru:"Ребёнок — дети (неправ.)", emoji:"👦" },
+        { en:"Man — men", ru:"Мужчина — мужчины", emoji:"👨" },
+        { en:"City — cities", ru:"Город — города (-y → -ies)", emoji:"🏙" },
+    ]},
+    { topic:"📝 Adjectives", title:"Прилагательные — Adjectives", lessons:[
+        { en:"Big / Small", ru:"Большой / Маленький", emoji:"📏" },
+        { en:"Fast / Slow", ru:"Быстрый / Медленный", emoji:"⚡" },
+        { en:"Happy / Sad", ru:"Счастливый / Грустный", emoji:"😊" },
+        { en:"Hot / Cold", ru:"Горячий / Холодный", emoji:"🌡" },
+        { en:"Beautiful / Ugly", ru:"Красивый / Некрасивый", emoji:"🌹" },
+    ]},
+    { topic:"📝 Pronouns", title:"Местоимения — Pronouns", lessons:[
+        { en:"I / Me", ru:"Я / Меня", emoji:"👤" },
+        { en:"He / She / It", ru:"Он / Она / Оно", emoji:"👫" },
+        { en:"We / They", ru:"Мы / Они", emoji:"👥" },
+        { en:"My / Your / His / Her", ru:"Мой / Твой / Его / Её", emoji:"🏠" },
+        { en:"This / That / These", ru:"Этот / Тот / Эти", emoji:"👉" },
+    ]},
+    { topic:"📝 Verbs", title:"Глаголы — Verbs", lessons:[
+        { en:"Run / Walk / Jump", ru:"Бегать / Ходить / Прыгать", emoji:"🏃" },
+        { en:"Eat / Drink / Sleep", ru:"Есть / Пить / Спать", emoji:"🍽" },
+        { en:"See / Hear / Feel", ru:"Видеть / Слышать / Чувствовать", emoji:"👁" },
+        { en:"Give / Take / Make", ru:"Давать / Брать / Делать", emoji:"🤝" },
+        { en:"Come / Go / Leave", ru:"Приходить / Идти / Уходить", emoji:"🚶" },
+    ]},
+    { topic:"📝 Prepositions", title:"Предлоги — Prepositions", lessons:[
+        { en:"In / On / Under", ru:"В / На / Под", emoji:"📦" },
+        { en:"Above / Below", ru:"Над / Ниже", emoji:"⬆️" },
+        { en:"Before / After", ru:"До / После", emoji:"📅" },
+        { en:"With / Without", ru:"С / Без", emoji:"🤜" },
+        { en:"Between / Among", ru:"Между / Среди", emoji:"🔀" },
+    ]},
+    // 16-20: Present Simple
+    { topic:"⏰ Present Simple", title:"Present Simple — настоящее", lessons:[
+        { en:"I eat breakfast every day.", ru:"Я ем завтрак каждый день.", emoji:"🥞" },
+        { en:"She works in a school.", ru:"Она работает в школе.", emoji:"🏫" },
+        { en:"They play football.", ru:"Они играют в футбол.", emoji:"⚽" },
+        { en:"He doesn't like coffee.", ru:"Он не любит кофе. (doesn't)", emoji:"☕" },
+        { en:"Do you speak English?", ru:"Ты говоришь по-английски?", emoji:"🗣" },
+    ]},
+    { topic:"⏰ Present Continuous", title:"Present Continuous — прямо сейчас", lessons:[
+        { en:"I am running now.", ru:"Я сейчас бегу. (am + -ing)", emoji:"🏃" },
+        { en:"She is reading a book.", ru:"Она читает книгу. (прямо сейчас)", emoji:"📖" },
+        { en:"They are playing outside.", ru:"Они играют на улице.", emoji:"🌳" },
+        { en:"He is not sleeping.", ru:"Он не спит. (is not + -ing)", emoji:"😴" },
+        { en:"Are you listening to me?", ru:"Ты меня слушаешь? (вопрос)", emoji:"👂" },
+    ]},
+    { topic:"⏰ Past Simple", title:"Past Simple — прошедшее", lessons:[
+        { en:"I walked to school.", ru:"Я шёл в школу. (+ed для правильных)", emoji:"🎒" },
+        { en:"She ate an apple.", ru:"Она съела яблоко. (неправ. глагол)", emoji:"🍎" },
+        { en:"We went to the park.", ru:"Мы ходили в парк. (go→went)", emoji:"🌳" },
+        { en:"He didn't come.", ru:"Он не пришёл. (didn't + инфинитив)", emoji:"❌" },
+        { en:"Did you see that?", ru:"Ты это видел? (вопрос с did)", emoji:"👀" },
+    ]},
+    { topic:"⏰ Past Continuous", title:"Past Continuous — длилось в прошлом", lessons:[
+        { en:"I was sleeping at 8 PM.", ru:"Я спал в 8 вечера. (was + -ing)", emoji:"🌙" },
+        { en:"They were playing when I came.", ru:"Они играли, когда я пришёл.", emoji:"⚽" },
+        { en:"She was cooking dinner.", ru:"Она готовила ужин.", emoji:"🍳" },
+        { en:"It was raining all day.", ru:"Весь день шёл дождь.", emoji:"🌧" },
+        { en:"Were you watching TV?", ru:"Ты смотрел телевизор? (вопрос)", emoji:"📺" },
+    ]},
+    { topic:"⏰ Past Perfect", title:"Past Perfect — до прошлого", lessons:[
+        { en:"I had eaten before he came.", ru:"Я уже поел до его прихода.", emoji:"🍽" },
+        { en:"She had left when I arrived.", ru:"Она ушла, когда я прибыл.", emoji:"👋" },
+        { en:"Had you ever been to London?", ru:"Ты когда-нибудь был в Лондоне?", emoji:"🎡" },
+        { en:"They hadn't seen that film.", ru:"Они не видели тот фильм.", emoji:"🎬" },
+        { en:"By noon, we had finished.", ru:"К полудню мы закончили.", emoji:"✅" },
+    ]},
+    // 21-25: Future
+    { topic:"🔮 Future Simple", title:"Future Simple — будущее", lessons:[
+        { en:"I will call you tomorrow.", ru:"Я позвоню тебе завтра. (will + V)", emoji:"📞" },
+        { en:"She will travel to Paris.", ru:"Она поедет в Париж.", emoji:"🗼" },
+        { en:"We won't be late.", ru:"Мы не опоздаем. (won't = will not)", emoji:"⏰" },
+        { en:"Will you help me?", ru:"Ты поможешь мне? (вопрос)", emoji:"🙋" },
+        { en:"It will rain tomorrow.", ru:"Завтра будет дождь.", emoji:"☔" },
+    ]},
+    { topic:"🔮 Going to", title:"Going to — запланированное", lessons:[
+        { en:"I'm going to study English.", ru:"Я собираюсь учить английский.", emoji:"📚" },
+        { en:"She's going to have a baby!", ru:"У неё будет ребёнок!", emoji:"👶" },
+        { en:"Are you going to eat that?", ru:"Ты собираешься это есть?", emoji:"🍕" },
+        { en:"They're not going to come.", ru:"Они не собираются приходить.", emoji:"🚫" },
+        { en:"It's going to be great!", ru:"Это будет здорово!", emoji:"🌟" },
+    ]},
+    { topic:"🔮 Future Perfect", title:"Future Perfect — завершится в будущем", lessons:[
+        { en:"I will have finished by 5.", ru:"К 5 часам я закончу.", emoji:"⌚" },
+        { en:"She will have graduated.", ru:"Она окончит университет.", emoji:"🎓" },
+        { en:"We will have moved by June.", ru:"Мы переедем к июню.", emoji:"📦" },
+        { en:"Will you have cooked?", ru:"Ты уже приготовишь?", emoji:"🍳" },
+        { en:"By then, I'll have learned it.", ru:"К тому времени я выучу.", emoji:"✨" },
+    ]},
+    // 26-30: Смешанное
+    { topic:"💬 Phrasal Verbs", title:"Фразовые глаголы", lessons:[
+        { en:"Give up — сдаться", ru:"Don't give up! — Не сдавайся!", emoji:"💪" },
+        { en:"Pick up — поднять / забрать", ru:"Pick it up! — Подними это!", emoji:"✋" },
+        { en:"Look up — смотреть вверх / искать", ru:"Look it up. — Найди в словаре.", emoji:"🔍" },
+        { en:"Turn on / Turn off", ru:"Включить / Выключить", emoji:"💡" },
+        { en:"Run out of — закончиться", ru:"I ran out of time.", emoji:"⏳" },
+    ]},
+    { topic:"💬 Idioms", title:"Идиомы — Idioms", lessons:[
+        { en:"Break a leg!", ru:"Ни пуха ни пера! (пожелание удачи)", emoji:"🦵" },
+        { en:"It's raining cats and dogs", ru:"Льёт как из ведра", emoji:"🌧" },
+        { en:"Hit the nail on the head", ru:"Попасть в точку", emoji:"🔨" },
+        { en:"Under the weather", ru:"Плохо себя чувствовать", emoji:"🤒" },
+        { en:"Bite the bullet", ru:"Стиснуть зубы / Смириться", emoji:"💊" },
+    ]},
+    { topic:"💬 Questions", title:"Вопросы — Questions", lessons:[
+        { en:"What is your name?", ru:"Как тебя зовут?", emoji:"❓" },
+        { en:"Where are you from?", ru:"Откуда ты?", emoji:"🌍" },
+        { en:"How old are you?", ru:"Сколько тебе лет?", emoji:"🎂" },
+        { en:"Why are you late?", ru:"Почему ты опоздал?", emoji:"🕐" },
+        { en:"How much does it cost?", ru:"Сколько это стоит?", emoji:"💰" },
+    ]},
+    { topic:"💬 Everyday English", title:"Повседневный английский", lessons:[
+        { en:"Good morning / Good night", ru:"Доброе утро / Спокойной ночи", emoji:"🌅" },
+        { en:"How are you? — Fine, thanks!", ru:"Как дела? — Хорошо, спасибо!", emoji:"😊" },
+        { en:"I'm sorry / Excuse me", ru:"Простите / Извините", emoji:"🙏" },
+        { en:"Can you help me, please?", ru:"Вы можете мне помочь?", emoji:"🤝" },
+        { en:"See you later! / Bye!", ru:"До встречи! / Пока!", emoji:"👋" },
+    ]},
+    { topic:"🏆 Mix & Review", title:"Повторение всего!", lessons:[
+        { en:"Practice makes perfect!", ru:"Практика — путь к мастерству!", emoji:"🎯" },
+        { en:"Never give up learning!", ru:"Никогда не сдавайся в учёбе!", emoji:"📚" },
+        { en:"English opens all doors.", ru:"Английский открывает все двери.", emoji:"🚪" },
+        { en:"You are amazing! Keep going!", ru:"Ты молодец! Продолжай!", emoji:"⭐" },
+        { en:"CONGRATULATIONS! You did it!", ru:"ПОЗДРАВЛЯЮ! Ты это сделал!", emoji:"🎉" },
+    ]},
+];
+
+// ─── AUDIO ────────────────────────────────────────────────────────
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx;
+function getAudio() {
+    if (!audioCtx) audioCtx = new AudioCtx();
+    return audioCtx;
+}
+function beep(freq, type, dur, vol=0.3) {
+    try {
+        const ctx = getAudio();
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = type; o.frequency.value = freq;
+        g.gain.setValueAtTime(vol, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(); o.stop(ctx.currentTime + dur);
+    } catch(e) {}
+}
+function playJump()       { beep(440,'sine',0.12); }
+function playCoin()       { beep(880,'sine',0.18); beep(1100,'sine',0.12); }
+function playCheckpoint() { beep(660,'square',0.15); setTimeout(()=>beep(880,'square',0.2),80); }
+function playFall()       { beep(200,'sawtooth',0.4); }
+
+// ─── 2D CONFETTI ──────────────────────────────────────────────────
+const pCanvas = document.getElementById('particleCanvas');
+const pCtx = pCanvas.getContext('2d');
+let particles2D = [];
+function resizePCanvas() { pCanvas.width=innerWidth; pCanvas.height=innerHeight; }
+resizePCanvas();
+window.addEventListener('resize', resizePCanvas);
+
+function spawnConfetti(x, y, n=60) {
+    for (let i=0;i<n;i++) {
+        particles2D.push({
+            x, y, vx:(Math.random()-0.5)*12, vy:Math.random()*-10-3,
+            color:`hsl(${Math.random()*360},100%,55%)`,
+            size:Math.random()*6+2, life:1, rot:Math.random()*360,
+            rotV:(Math.random()-0.5)*10, g:0.35
+        });
+    }
+}
+function tickConfetti() {
+    pCtx.clearRect(0,0,pCanvas.width,pCanvas.height);
+    for(let i=particles2D.length-1;i>=0;i--) {
+        const p=particles2D[i];
+        p.x+=p.vx; p.y+=p.vy; p.vy+=p.g; p.rot+=p.rotV; p.life-=0.018;
+        if(p.life<=0){ particles2D.splice(i,1); continue; }
+        pCtx.save();
+        pCtx.globalAlpha=p.life;
+        pCtx.fillStyle=p.color;
+        pCtx.translate(p.x,p.y);
+        pCtx.rotate(p.rot*Math.PI/180);
+        pCtx.fillRect(-p.size/2,-p.size/2,p.size,p.size);
+        pCtx.restore();
+    }
+    requestAnimationFrame(tickConfetti);
+}
+tickConfetti();
+
+// ─── THREE.JS SCENE ───────────────────────────────────────────────
+const scene = new THREE.Scene();
+
+// Реалистичное небо
+const skyMat = new THREE.ShaderMaterial({
+    uniforms:{
+        topColor:   {value:new THREE.Color(0x0044cc)},
+        bottomColor:{value:new THREE.Color(0x66aaff)},
+        offset:{value:33}, exponent:{value:0.6}
+    },
+    vertexShader:`
+        varying vec3 vW;
+        void main(){ vW=(modelMatrix*vec4(position,1.0)).xyz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }
+    `,
+    fragmentShader:`
+        uniform vec3 topColor,bottomColor; uniform float offset,exponent;
+        varying vec3 vW;
+        void main(){ float h=normalize(vW+offset).y; gl_FragColor=vec4(mix(bottomColor,topColor,max(pow(max(h,0.),exponent),0.)),1.); }
+    `,
+    side:THREE.BackSide
+});
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(500,32,32), skyMat));
+
+// Солнце
+const sunMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(18,32,32),
+    new THREE.MeshBasicMaterial({color:0xFDB813})
+);
+sunMesh.position.set(180,120,-250);
+scene.add(sunMesh);
+
+// Облака
+const clouds=[];
+for(let i=0;i<25;i++){
+    const g=new THREE.Group();
+    for(let j=0;j<5;j++){
+        const m=new THREE.Mesh(
+            new THREE.SphereGeometry(Math.random()*8+4,8,8),
+            new THREE.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:0.75})
+        );
+        m.position.set(Math.random()*16-8,Math.random()*4-2,Math.random()*10-5);
+        g.add(m);
+    }
+    g.position.set(Math.random()*500-250,Math.random()*80+60,-Math.random()*1800-100);
+    scene.add(g);
+    clouds.push({g,speed:Math.random()*0.03+0.01});
+}
+
+scene.fog=new THREE.Fog(0x66aaff,150,500);
+
+const camera = new THREE.PerspectiveCamera(75,innerWidth/innerHeight,0.1,1000);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+document.body.appendChild(renderer.domElement);
+
+// Свет
+scene.add(new THREE.AmbientLight(0xffffff,0.65));
+const dirL=new THREE.DirectionalLight(0xfff4dd,0.9);
+dirL.position.set(180,120,-250);
+dirL.castShadow=true;
+dirL.shadow.mapSize.width=dirL.shadow.mapSize.height=2048;
+scene.add(dirL);
+scene.add(new THREE.HemisphereLight(0x88bbff,0x443322,0.4));
+
+// ─── PLAYER ───────────────────────────────────────────────────────
+const player=new THREE.Group();
+
+function box(w,h,d,color){
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color}));
+    m.castShadow=true; return m;
+}
+const torso  =box(1.2,1.5,0.6,0x2255cc); torso.position.y=0; player.add(torso);
+const head   =box(1,1,1,0xffcc99); head.position.y=1.25; player.add(head);
+const leftEye=box(0.15,0.15,0.05,0x000000); leftEye.position.set(-0.25,1.35,0.5); player.add(leftEye);
+const rightEye=box(0.15,0.15,0.05,0x000000); rightEye.position.set(0.25,1.35,0.5); player.add(rightEye);
+const mouth  =box(0.4,0.1,0.05,0x000000); mouth.position.set(0,1.05,0.5); player.add(mouth);
+const leftArm=box(0.4,1.2,0.4,0xffcc99); leftArm.position.set(-0.8,0,0); player.add(leftArm);
+const rightArm=box(0.4,1.2,0.4,0xffcc99); rightArm.position.set(0.8,0,0); player.add(rightArm);
+const leftLeg=box(0.5,1.2,0.5,0x225500); leftLeg.position.set(-0.35,-1.35,0); player.add(leftLeg);
+const rightLeg=box(0.5,1.2,0.5,0x225500); rightLeg.position.set(0.35,-1.35,0); player.add(rightLeg);
+
+// Одежда (скрыта изначально)
+const accessories = {};
+
+function addAccessory(name, geo, color, pos, rot, emissive) {
+    const mat = emissive
+        ? new THREE.MeshStandardMaterial({color, emissive:color, emissiveIntensity:0.4})
+        : new THREE.MeshStandardMaterial({color});
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(...pos);
+    if (rot) m.rotation.set(...rot);
+    m.castShadow = true;
+    m.visible = false;
+    player.add(m);
+    accessories[name] = m;
+}
+
+addAccessory('hair', new THREE.BoxGeometry(1.1,0.4,1.1), 0x8B4513, [0,1.7,0]);
+addAccessory('backpack', new THREE.BoxGeometry(0.8,1,0.4), 0x8B0000, [0,0.2,-0.5]);
+addAccessory('hat', new THREE.CylinderGeometry(0.6,0.7,0.3,8), 0xff2200, [0,1.95,0]);
+
+// Крылья
+addAccessory('wingL', new THREE.BoxGeometry(0.15,0.7,1.3), 0xffffff, [-0.75,0.3,-0.2],[0,0,-0.3], false);
+addAccessory('wingR', new THREE.BoxGeometry(0.15,0.7,1.3), 0xffffff, [0.75,0.3,-0.2],[0,0,0.3], false);
+
+addAccessory('shirt', new THREE.BoxGeometry(1.26,1.56,0.66), 0x00cc44, [0,0,0]);
+addAccessory('swordBlade', new THREE.BoxGeometry(0.12,1.3,0.05), 0xC0C0C0, [0.5,1.2,-0.4],[0.5,0,0]);
+addAccessory('swordHandle', new THREE.CylinderGeometry(0.07,0.07,0.35,8), 0x8B4513, [0.5,0.4,-0.4],[0.5,0,0]);
+addAccessory('belt', new THREE.BoxGeometry(1.3,0.2,0.7), 0x111111, [0,-0.65,0]);
+
+const pantsMat = new THREE.MeshStandardMaterial({color:0x3355ff});
+['pantsL','pantsR'].forEach((n,i)=>{
+    const m=new THREE.Mesh(new THREE.BoxGeometry(0.56,1.26,0.56),pantsMat);
+    m.position.set(i===0?-0.35:0.35,-1.35,0);
+    m.castShadow=true; m.visible=false; player.add(m); accessories[n]=m;
+});
+
+addAccessory('shoeL', new THREE.BoxGeometry(0.6,0.3,0.8), 0xff2200, [-0.35,-2.1,0.1]);
+addAccessory('shoeR', new THREE.BoxGeometry(0.6,0.3,0.8), 0xff2200, [0.35,-2.1,0.1]);
+addAccessory('glasses', new THREE.BoxGeometry(0.82,0.12,0.05), 0x000000, [0,1.3,0.52]);
+addAccessory('glassL', new THREE.BoxGeometry(0.35,0.26,0.05), 0x111111, [-0.25,1.3,0.52]);
+addAccessory('glassR', new THREE.BoxGeometry(0.35,0.26,0.05), 0x111111, [0.25,1.3,0.52]);
+
+addAccessory('crown', new THREE.ConeGeometry(0.42,0.52,6), 0xFFD700, [0,2.22,0],[0,0.52,0], true);
+addAccessory('halo', new THREE.TorusGeometry(0.52,0.08,16,100), 0xffffaa, [0,2.55,0],[Math.PI/2,0,0], true);
+addAccessory('scarf', new THREE.BoxGeometry(1.1,0.35,0.7), 0xff3388, [0,0.65,0]);
+addAccessory('cape', new THREE.BoxGeometry(1.1,1.5,0.1), 0x6600cc, [0,0,-0.4]);
+
+const rewardMap = {
+    2: ['hair','✨ Волосы','💇'],
+    4: ['backpack','🎒 Рюкзак','🎒'],
+    6: ['hat','🧢 Шапка','🧢'],
+    8: ['wingL','wingR','🕊 Крылья','🕊️'],
+    10: ['scarf','🧣 Шарф','🧣'],
+    12: ['shirt','👕 Футболка','👕'],
+    14: ['swordBlade','swordHandle','⚔️ Меч','⚔️'],
+    16: ['belt','🥋 Пояс','🥋'],
+    18: ['pantsL','pantsR','👖 Штаны','👖'],
+    20: ['cape','🦸 Плащ','🦸'],
+    22: ['shoeL','shoeR','👟 Кроссовки','👟'],
+    24: ['glasses','glassL','glassR','😎 Очки','😎'],
+    26: ['crown','👑 Корона','👑'],
+    28: ['halo','😇 Ореол','😇'],
+};
+
+player.position.set(0,5,0);
+scene.add(player);
+
+// ─── PLATFORMS ────────────────────────────────────────────────────
+const platforms=[], movingPlats=[], checkpoints=[];
+const coins3D=[], coins3DData=[];
+
+function mkPlat(x,y,z,w,h,d,color=0x44bb55){
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color}));
+    m.position.set(x,y,z); m.receiveShadow=true; m.castShadow=true;
+    scene.add(m); platforms.push({mesh:m,w,h,d}); return m;
+}
+function mkMoving(x,y,z,w,h,d,color,type,range){
+    const m=mkPlat(x,y,z,w,h,d,color);
+    m.userData={moving:true,type,range,sx:x,sy:y,sz:z,t:Math.random()*Math.PI*2};
+    movingPlats.push(m); return m;
+}
+function mkCheckpoint(x,y,z,stage,lesson){
+    // Зелёная платформа
+    mkPlat(x,y,z,14,1,14,0x00dd44);
+    // Золотая рамка
+    const border=new THREE.Mesh(new THREE.BoxGeometry(15,0.3,15),
+        new THREE.MeshStandardMaterial({color:0xFFD700,emissive:0xFFD700,emissiveIntensity:0.4}));
+    border.position.set(x,y+0.65,z); scene.add(border);
+    // Столбики
+    for(let i=0;i<4;i++){
+        const cx=x+(i%2===0?-6:6), cz=z+(i<2?-6:6);
+        const p=new THREE.Mesh(new THREE.BoxGeometry(0.6,8,0.6),
+            new THREE.MeshStandardMaterial({color:0xFFD700,emissive:0xFFD700,emissiveIntensity:0.3}));
+        p.position.set(cx,y+4,cz); scene.add(p);
+    }
+    // Кольцо
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(7,0.4,16,100),
+        new THREE.MeshStandardMaterial({color:0x00ffff,emissive:0x00ffff,emissiveIntensity:0.6}));
+    ring.position.set(x,y+10,z); ring.rotation.x=Math.PI/2; scene.add(ring);
+    checkpoints.push({x,y,z,stage,lesson,reached:false,ring,time:0});
+}
+function spawnCoins(cx,cy,cz,n=5){
+    for(let i=0;i<n;i++){
+        const cx2=cx+(Math.random()-0.5)*8, cz2=cz+(Math.random()-0.5)*8;
+        const m=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,0.12,16),
+            new THREE.MeshStandardMaterial({color:0xFFD700,emissive:0xFFD700,emissiveIntensity:0.4,metalness:0.8}));
+        m.position.set(cx2,cy+2,cz2); m.rotation.x=Math.PI/2;
+        scene.add(m); coins3D.push(m); coins3DData.push({collected:false});
+    }
+}
+
+// ─── BUILD 30 LEVELS ──────────────────────────────────────────────
+// Каждый уровень ~50 единиц длины вдоль Z
+const colors30 = [
+    0x2266cc,0x22aacc,0xcc6622,0xcc2266,0x66cc22,
+    0xaa22cc,0x22ccaa,0xcc2222,0x2288cc,0xccaa22,
+    0x8833cc,0x33cc88,0xcc5533,0x33cccc,0xcc33cc,
+    0x5588cc,0x88cc55,0xcc8855,0x55cccc,0x55cc88,
+    0xcc5555,0x5555cc,0x55cc55,0xcccc55,0x8888cc,
+    0xcc8888,0x88cccc,0x88cc88,0xcccc88,0xFFD700,
+];
+
+let zOff = 0;
+for(let lvl=0;lvl<30;lvl++){
+    const baseZ = zOff - 30;
+    const col = colors30[lvl];
+    const y = lvl * 1.5;
+    const type = lvl % 6;
+    
+    // Стартовая платформа уровня
+    if(lvl===0) mkPlat(0,0,0,14,1,14,0x228B22);
+    
+    switch(type){
+        case 0: // Прыжки
+            for(let i=0;i<8;i++) mkPlat(0,y,-zOff-20-i*6,5,1,4,col);
+            break;
+        case 1: // Зигзаг
+            for(let i=0;i<10;i++) mkPlat(i%2===0?-7:7,y,-zOff-15-i*5,4,1,4,col);
+            break;
+        case 2: // Движущиеся
+            for(let i=0;i<6;i++) mkMoving(0,y,-zOff-15-i*8,4,1,4,col,'h',5);
+            break;
+        case 3: // Лестница вверх
+            for(let i=0;i<8;i++) mkPlat(0,y+i*1.5,-zOff-15-i*5,5,1,5,col);
+            break;
+        case 4: // Узкий путь
+            for(let i=0;i<12;i++) mkPlat(0,y,-zOff-15-i*4,1.5,1,3,col);
+            break;
+        case 5: // Вертикальные лифты
+            for(let i=0;i<6;i++) mkMoving(0,y+i,-zOff-15-i*8,4,1,4,col,'v',4);
+            break;
+    }
+    
+    const cpZ = -zOff - 60;
+    const cpY = type===3 ? y+12 : y;
+    mkCheckpoint(0, cpY, cpZ, lvl+1, lvl);
+    spawnCoins(0, cpY+2, cpZ - 20, 5);
+    
+    zOff += 70;
+}
+
+// ─── STATE ────────────────────────────────────────────────────────
+let vel=new THREE.Vector3(), onGround=false;
+let cRot=0, cPitch=0.3, rmb=false, mx=0, my=0;
+let walkT=0, currentStage=1, fallCount=0, coinCount=0;
+let startTime=Date.now(), gameWon=false;
+let lastOnGround=false, lessonOpen=false;
+
+const keys={};
+document.addEventListener('keydown',e=>{ keys[e.code]=true; });
+document.addEventListener('keyup',  e=>{ keys[e.code]=false; });
+document.addEventListener('mousedown',e=>{ if(e.button===2){rmb=true;e.preventDefault();}});
+document.addEventListener('mouseup',  e=>{ if(e.button===2) rmb=false; });
+document.addEventListener('mousemove',e=>{ if(rmb){mx=e.movementX||0; my=e.movementY||0;}});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+
+// ─── COLLISION ────────────────────────────────────────────────────
+function checkCollision(pos){
+    const pH=2.55, bot=pos.y-pH/2;
+    for(const p of platforms){
+        const m=p.mesh, hw=p.w/2, hh=p.h/2, hd=p.d/2;
+        const px=m.position.x, py=m.position.y, pz=m.position.z;
+        if(pos.x>px-hw-0.6&&pos.x<px+hw+0.6&&
+           pos.z>pz-hd-0.6&&pos.z<pz+hd+0.6&&
+           bot<=py+hh&&pos.y>=py-hh)
+            return {hit:true, topY:py+hh+pH/2};
+    }
+    return {hit:false};
+}
+
+// ─── RESPAWN ──────────────────────────────────────────────────────
+function respawn(){
+    let sp={x:0,y:5,z:0};
+    for(let i=checkpoints.length-1;i>=0;i--){
+        if(checkpoints[i].reached){ sp={x:checkpoints[i].x, y:checkpoints[i].y+5, z:checkpoints[i].z}; break; }
+    }
+    player.position.set(sp.x,sp.y,sp.z);
+    vel.set(0,0,0);
+    fallCount++; document.getElementById('falls').textContent=fallCount;
+    playFall();
+}
+
+// ─── LESSON UI ────────────────────────────────────────────────────
+function showLesson(lessonIdx){
+    lessonOpen=true;
+    const topic=lessons[lessonIdx];
+    const item=topic.lessons[lessonIdx % 5];
+    document.getElementById('lessonEmoji').textContent=item.emoji;
+    document.getElementById('lessonTitle').textContent=`Тема ${lessonIdx+1}: ${topic.title}`;
+    document.getElementById('lessonText').textContent=item.en;
+    document.getElementById('lessonSub').textContent=`🇷🇺 ${item.ru}`;
+    document.getElementById('lessonBox').style.display='block';
+    document.getElementById('topicName').textContent=topic.topic;
+}
+document.getElementById('lessonClose').onclick=()=>{
+    document.getElementById('lessonBox').style.display='none';
+    lessonOpen=false;
+};
+
+function stageFlash(text){
+    const f=document.getElementById('stageFlash');
+    f.textContent=text; f.style.display='block';
+    setTimeout(()=>f.style.display='none',2500);
+}
+function showRewardBanner(text){
+    const b=document.getElementById('rewardBanner');
+    b.textContent=text; b.style.display='block';
+    setTimeout(()=>b.style.display='none',3000);
+}
+function equipReward(stage){
+    const r=rewardMap[stage];
+    if(!r) return;
+    const name=r[r.length-2], emoji=r[r.length-1];
+    for(let i=0;i<r.length-2;i++){
+        if(accessories[r[i]]) accessories[r[i]].visible=true;
+    }
+    showRewardBanner(`${emoji} Получено: ${name}!`);
+}
+
+function fmtTime(ms){
+    const s=Math.floor(ms/1000);
+    return `${Math.floor(s/60)}:${(s%60).toString().padStart(2,'0')}`;
+}
+
+// ─── ANIMATE ──────────────────────────────────────────────────────
+let frameCount=0;
+function animate(){
+    if(gameWon) return;
+    requestAnimationFrame(animate);
+    frameCount++;
+    
+    // Движущиеся платформы
+    movingPlats.forEach(m=>{
+        m.userData.t+=0.02;
+        const d=m.userData;
+        if(d.type==='h') m.position.x=d.sx+Math.sin(d.t)*d.range;
+        if(d.type==='v') m.position.y=d.sy+Math.sin(d.t)*d.range;
+    });
+    
+    // Облака
+    clouds.forEach(c=>{ c.g.position.x+=c.speed; if(c.g.position.x>300) c.g.position.x=-300; });
+    
+    // Вращение монет
+    coins3D.forEach((c,i)=>{ if(!coins3DData[i].collected) c.rotation.z+=0.06; });
+    
+    // Анимация колец чекпоинтов
+    checkpoints.forEach(cp=>{
+        if(cp.ring){
+            cp.time=(cp.time||0)+0.04;
+            cp.ring.rotation.z+=0.02;
+            cp.ring.position.y=cp.y+10+Math.sin(cp.time)*0.7;
+            cp.ring.material.emissiveIntensity=0.4+Math.sin(cp.time*2)*0.3;
+        }
+    });
+    
+    // Аксессуары
+    if(accessories.crown?.visible) accessories.crown.rotation.y+=0.04;
+    if(accessories.halo?.visible)  accessories.halo.rotation.z+=0.03;
+    if(accessories.wingL?.visible){
+        const flap=Math.sin(Date.now()*0.003)*0.25;
+        accessories.wingL.rotation.z=-0.3+flap;
+        accessories.wingR.rotation.z=0.3-flap;
+    }
+    
+    // Камера
+    if(rmb){ cRot-=mx*0.002; cPitch=Math.max(-1,Math.min(0.8,cPitch-my*0.002)); }
+    mx*=0.85; my*=0.85;
+    
+    // Движение
+    const mv=new THREE.Vector3();
+    let moving=false;
+    if(keys['KeyW']){mv.z-=1;moving=true;}
+    if(keys['KeyS']){mv.z+=1;moving=true;}
+    if(keys['KeyA']){mv.x-=1;moving=true;}
+    if(keys['KeyD']){mv.x+=1;moving=true;}
+    
+    if(mv.length()>0){
+        mv.applyAxisAngle(new THREE.Vector3(0,1,0),cRot);
+        mv.normalize();
+        player.rotation.y=Math.atan2(mv.x,mv.z);
+    }
+    
+    // Анимация ходьбы
+    if(moving&&onGround){
+        walkT+=0.22;
+        leftArm.rotation.x  =  Math.sin(walkT)*0.65;
+        rightArm.rotation.x = -Math.sin(walkT)*0.65;
+        leftLeg.rotation.x  = -Math.sin(walkT)*0.5;
+        rightLeg.rotation.x =  Math.sin(walkT)*0.5;
+        torso.position.y    =  Math.abs(Math.sin(walkT*2))*0.08;
+        head.position.y     = 1.25+Math.abs(Math.sin(walkT*2))*0.08;
+    } else {
+        leftArm.rotation.x*=0.8; rightArm.rotation.x*=0.8;
+        leftLeg.rotation.x*=0.8; rightLeg.rotation.x*=0.8;
+        torso.position.y*=0.8;   head.position.y=1.25+torso.position.y;
+    }
+    
+    const np=player.position.clone();
+    np.x+=mv.x*0.26; np.z+=mv.z*0.26;
+    vel.y+=(-0.5)*0.016;
+    np.y+=vel.y;
+    
+    // Прыжок
+    if(keys['Space']&&onGround){ vel.y=0.42; onGround=false; playJump(); }
+    
+    // Коллизия
+    const col=checkCollision(np);
+    if(col.hit&&vel.y<=0){ np.y=col.topY; vel.y=0; onGround=true; }
+    else { onGround=false; }
+    
+    // Эффект приземления
+    if(onGround&&!lastOnGround&&vel.y>-0.05){
+        spawnConfetti(innerWidth/2, innerHeight*0.7, 6);
+    }
+    lastOnGround=onGround;
+    
+    // Падение
+    if(np.y<-25){ respawn(); return; }
+    player.position.copy(np);
+    
+    // Монеты
+    coins3D.forEach((c,i)=>{
+        if(!coins3DData[i].collected&&player.position.distanceTo(c.position)<2.2){
+            coins3DData[i].collected=true; c.visible=false;
+            coinCount++;
+            document.getElementById('coins').textContent=coinCount;
+            playCoin();
+            spawnConfetti(innerWidth/2, innerHeight/2, 15);
+        }
+    });
+    
+    // Чекпоинты
+    if(!lessonOpen){
+        checkpoints.forEach(cp=>{
+            if(!cp.reached&&player.position.z<cp.z+6){
+                cp.reached=true;
+                currentStage=cp.stage;
+                document.getElementById('stage').textContent=currentStage;
+                document.getElementById('progress').style.width=(currentStage/30*100)+'%';
+                
+                playCheckpoint();
+                spawnConfetti(innerWidth/2, innerHeight/2, 80);
+                stageFlash(`🎯 Уровень ${currentStage}!`);
+                showLesson(cp.lesson);
+                equipReward(currentStage);
+                
+                if(currentStage===30){
+                    gameWon=true;
+                    document.getElementById('finalTime').textContent=fmtTime(Date.now()-startTime);
+                    document.getElementById('finalFalls').textContent=fallCount;
+                    setTimeout(()=>{
+                        document.getElementById('winScreen').style.display='block';
+                        spawnConfetti(innerWidth/2,innerHeight/2,250);
+                    },3500);
+                }
+            }
+        });
+    }
+    
+    // Таймер
+    if(frameCount%30===0)
+        document.getElementById('timer').textContent=fmtTime(Date.now()-startTime);
+    
+    // Камера
+    const dist=13;
+    camera.position.x=player.position.x+Math.sin(cRot)*Math.cos(cPitch)*dist;
+    camera.position.y=player.position.y+Math.sin(cPitch)*dist+6;
+    camera.position.z=player.position.z+Math.cos(cRot)*Math.cos(cPitch)*dist;
+    camera.lookAt(player.position);
+    
+    renderer.render(scene,camera);
+}
+
+// Рестарт
+document.getElementById('restartBtn').onclick=()=>{
+    gameWon=false; currentStage=1; fallCount=0; coinCount=0;
+    startTime=Date.now();
+    player.position.set(0,5,0); vel.set(0,0,0);
+    checkpoints.forEach(c=>c.reached=false);
+    coins3D.forEach((c,i)=>{ coins3DData[i].collected=false; c.visible=true; });
+    Object.values(accessories).forEach(a=>{ if(a) a.visible=false; });
+    document.getElementById('stage').textContent='1';
+    document.getElementById('coins').textContent='0';
+    document.getElementById('falls').textContent='0';
+    document.getElementById('progress').style.width='0%';
+    document.getElementById('winScreen').style.display='none';
+    animate();
+};
+
+window.addEventListener('resize',()=>{
+    camera.aspect=innerWidth/innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth,innerHeight);
+});
+
+animate();
+</script>
+</body>
+</html>
